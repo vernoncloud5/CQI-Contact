@@ -76,7 +76,6 @@ DEFAULT_KEYWORDS = [
     "carpet installation", "carpet install", "carpet replacement", "flooring installation",
     "flooring", "floor covering", "vinyl flooring", "graffiti", "graffiti removal",
     "towing", "tow service", "wrecker", "impound",
-    # simple plumbing only (a few fixtures); NOT commercial piping runs, see the log
     "plumbing", "toilet repair",
 ]
 
@@ -99,16 +98,13 @@ SET_ASIDE_NAMES = {
 
 # SAM notice types kept: o=Solicitation, k=Combined Synopsis/Solicitation,
 # p=Presolicitation, r=Sources Sought.
-# Presolicitations (p) are dropped per Vernon, Nov 26 2026: they are only a notification. Re-check them later.
-SAM_NOTICE_TYPES = "o,k,r"
+SAM_NOTICE_TYPES = "o,k,p,r"
 
 NOISE_TITLE = re.compile(
     r"\b(award notice|notice of award|justification|j\s*&\s*a|intent to (sole|award)|"
     r"sole[- ]source|brand name|special notice|cancel+ed|cancellation|notice of intent)\b",
     re.I)
 # Supply-only or construction titles (the subcontract model is services).
-# Titles with these words are exempt from the off-model filter (Vernon, Nov 26 2026):
-# carpet/flooring installation, graffiti removal, towing and simple plumbing are CQI lines.
 ON_MODEL_EXEMPT = re.compile(r"(carpet|flooring|floor covering|graffiti|towing|\btow\b|wrecker|impound|plumb|toilet)", re.I)
 OFF_MODEL_TITLE = re.compile(
     r"\b(supplies|products|chemicals|purchase of|procurement of|construction|renovat\w*|"
@@ -479,9 +475,7 @@ def main():
             log(f"[extra] '{name}' clashes with a built-in source; skipped")
             continue
         available[name] = (lambda f: (lambda kws, md, _a: f(kws, md)))(fn)
-    # SBA SubNet postings are subcontract-side (CQI is only ever the prime), skipped by default
-    # per Vernon, Nov 26 2026. Name sba_subnet in --sources to run it anyway.
-    wanted = [n for n in available if n != "sba_subnet"] if args.sources == "all" else [s.strip() for s in args.sources.split(",") if s.strip()]
+    wanted = list(available) if args.sources == "all" else [s.strip() for s in args.sources.split(",") if s.strip()]
 
     seen, stats, emitted = set(), {}, 0
     for name in wanted:
